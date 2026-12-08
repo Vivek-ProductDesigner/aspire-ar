@@ -32,18 +32,18 @@ html,body{height:100%;overflow:hidden;background:#EEF0EA;font-family:Geist,syste
 #top{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .brand{font:600 12px "Geist Mono";letter-spacing:.04em;background:rgba(251,250,246,.92);padding:8px 12px;border-radius:999px;color:var(--ink)}
 .tools{display:flex;gap:6px}
-.ic{width:38px;height:38px;border-radius:50%;border:0;background:rgba(251,250,246,.92);color:var(--green);font:600 17px Geist;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.ic{width:34px;height:34px;border-radius:50%;border:0;background:rgba(251,250,246,.92);color:var(--green);font:600 17px Geist;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.12)}
 #hint{position:absolute;top:70px;left:50%;transform:translateX(-50%);background:rgba(29,27,22,.78);color:#fff;font:500 13px Geist;padding:9px 14px;border-radius:999px;max-width:90vw;text-align:center;pointer-events:none}
 #hint:empty{display:none}
-#panel{position:absolute;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));max-width:520px;margin:0 auto;background:rgba(251,250,246,.96);border-radius:20px;box-shadow:0 10px 40px rgba(0,0,0,.22);overflow:hidden}
+#panel{position:absolute;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));max-width:440px;margin:0 auto;background:rgba(251,250,246,.96);border-radius:20px;box-shadow:0 10px 40px rgba(0,0,0,.22);overflow:hidden}
 #bar{height:3px;background:var(--green);width:0}
-#card{padding:16px 18px 6px;min-height:118px}
+#card{padding:11px 14px 2px;min-height:0}
 #card.in{animation:in .45s ease}
 @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-#card .k{font:600 11px "Geist Mono";letter-spacing:.08em;color:var(--green);margin-bottom:6px}
+#card .k{font:600 10px "Geist Mono";letter-spacing:.08em;color:var(--green);margin-bottom:4px}
 #card .k.hot{color:var(--terra)}
-#card h2{font:600 22px/1.12 "Bricolage Grotesque";letter-spacing:-.01em;margin-bottom:8px}
-#card p,#card li{font-size:14px;line-height:1.42;color:#3b382f}
+#card h2{font:600 18px/1.15 "Bricolage Grotesque";letter-spacing:-.01em;margin-bottom:6px}
+#card p,#card li{font-size:13px;line-height:1.38;color:#3b382f}
 #card ul,#card ol{padding-left:18px;margin-bottom:8px}
 #card li{margin-bottom:4px}
 #card ol b{font-weight:600;color:var(--ink);display:block}
@@ -51,8 +51,8 @@ html,body{height:100%;overflow:hidden;background:#EEF0EA;font-family:Geist,syste
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
 .chip{font:600 12px Geist;background:var(--lg);color:var(--green);padding:5px 10px;border-radius:999px}
 .proof{font:500 11.5px "Geist Mono";color:var(--mid);border-top:1px dashed #d6d1c4;padding-top:8px;margin:4px 0 6px;line-height:1.45}
-#nav{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 12px}
-#nav button{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--green);background:transparent;color:var(--green);font:600 15px Geist;cursor:pointer}
+#nav{display:flex;align-items:center;justify-content:space-between;padding:2px 10px 9px}
+#nav button{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--green);background:transparent;color:var(--green);font:600 15px Geist;cursor:pointer}
 #nav #play{background:var(--green);color:#fff;border:0}
 #dots{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;max-width:60%}
 #dots i{width:6px;height:6px;border-radius:50%;background:#cfcabd}
@@ -62,8 +62,12 @@ html,body{height:100%;overflow:hidden;background:#EEF0EA;font-family:Geist,syste
 .m-gyro #card .more,.m-xr #card .more{display:inline-block}
 .m-gyro:not(.open) #card ul,.m-gyro:not(.open) #card ol,.m-gyro:not(.open) #card .proof,.m-gyro:not(.open) #card .chips,.m-gyro:not(.open) #card p,
 .m-xr:not(.open) #card ul,.m-xr:not(.open) #card ol,.m-xr:not(.open) #card .proof,.m-xr:not(.open) #card .chips,.m-xr:not(.open) #card p{display:none}
-.m-gyro #card,.m-xr #card{min-height:0;padding:12px 16px 2px}
-.m-gyro #card h2,.m-xr #card h2{font-size:19px;margin-bottom:6px}
+.m-gyro #card,.m-xr #card{min-height:0;padding:9px 14px 0}
+.m-gyro #card .more,.m-xr #card .more{position:absolute;right:12px;top:10px;margin:0;padding:4px 10px;font-size:11px}
+.m-gyro #panel,.m-xr #panel{max-width:400px}
+.m-gyro.open #card,.m-xr.open #card{max-height:38vh;overflow:auto}
+.m-gyro #card h2,.m-xr #card h2{padding-right:64px}
+.m-gyro #card h2,.m-xr #card h2{font-size:16px;margin-bottom:4px}
 .m-gyro #panel,.m-xr #panel{background:rgba(251,250,246,.9)}
 .m-gyro #nav,.m-xr #nav{padding:2px 10px 10px}
 .m-gyro .brand,.m-xr .brand{font-size:10px;padding:6px 10px}
@@ -93,5 +97,5 @@ html,body{height:100%;overflow:hidden;background:#EEF0EA;font-family:Geist,syste
     <div id="nav"><button id="prev">◀</button><div id="dots"></div><button id="play">❚❚</button><button id="next">▶</button></div>
   </div>
 </div>
-<script type="module" src="./app.js?v=1796725796"></script>
+<script type="module" src="./app.js?v=1796726338"></script>
 </body></html>

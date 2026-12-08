@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildWorld, tx, C } from './world.js?v=1796725796';
+import { buildWorld, tx, C } from './world.js?v=1796726338';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { TIERS, LAYERS, AGENTS, CHAPTERS } from './content.js?v=1796725796';
-import { makeHolo } from './holo.js?v=1796725796';
+import { TIERS, LAYERS, AGENTS, CHAPTERS } from './content.js?v=1796726338';
+import { makeHolo } from './holo.js?v=1796726338';
 
 const $ = id => document.getElementById(id);
 const DUR = ch => ({intro:6, flow:16, tier:8, alert:8, layers:10, agents:7, cta:9})[ch.kind];
@@ -28,7 +28,7 @@ const D = buildWorld(); world.add(D.root); D.root.traverse(o=>{ if(o.material &&
 const holo = makeHolo(); D.root.add(holo.sprite);
 const packets = Array.from({length:12},()=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(.006,.0075,.0012),new THREE.MeshBasicMaterial({color:0x2F9E62,transparent:true,opacity:0,depthWrite:false})); m.visible=false; D.root.add(m); return {m,t0:-9,a:new THREE.Vector3(),b:new THREE.Vector3()}; });
 let lastEmit=0, userCam=false; const camGoal=new THREE.Vector3(), tgtGoal=new THREE.Vector3();
-let userScale = 1; const baseScale = { desktop:1, gyro:.45, xr:.5 };
+let userScale = 1; const baseScale = { desktop:1, gyro:.6, xr:.62 };
 let mode = 'desktop';
 addEventListener('resize', ()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });
 
@@ -93,12 +93,14 @@ function animate(dt){
       else if (ch.kind==='flow'){ const jx = xs[Math.min(6,Math.floor(Math.min(6.99,t/(DUR(ch)-.4)*7)))]; tx_=jx; ty=.04; px=jx+.05; py=.2*k*.8; pz=.42*k*.8; }
       else if (A){ tx_=(xs[0]+xs[4])/2; ty=.1; tz=-.04; px=tx_; py=.32*k*.8; pz=.62*k*.8; }
       else if (ch.kind==='layers'){ tx_=-.12; ty=-.1; px=-.02; py=.08*k; pz=.74*k; }
+      else if (ch.kind==='intro'){ const a=-.25+t*.04; px=Math.sin(a)*.55*k; py=.26*k; pz=Math.cos(a)*.55*k; }
       else { const a=Math.sin(now*.08)*.25; px=Math.sin(a)*.72*k; py=.34*k; pz=Math.cos(a)*.72*k; }
       tgtGoal.set(tx_,ty,tz); camGoal.set(px,py,pz);
       controls.target.lerp(tgtGoal,.035); camera.position.lerp(camGoal,.035); }
   } else {
-    const zT = focus>=0 ? 2.2 : A ? 1.15 : ch.kind==='layers' ? .85 : 1; zoom += (zT-zoom)*.04;
-    const cx = focus>=0 ? xs[focus] : A ? (xs[0]+xs[4])/2 : 0;
+    const jx = ch.kind==='flow' ? xs[Math.min(6,Math.floor(Math.min(6.99,t/(DUR(ch)-.4)*7)))] : 0;
+    const zT = focus>=0 ? 2.2 : A ? 1.15 : ch.kind==='layers' ? .85 : ch.kind==='flow' ? 1.6 : ch.kind==='intro' ? 1.25 : 1; zoom += (zT-zoom)*.04;
+    const cx = focus>=0 ? xs[focus] : A ? (xs[0]+xs[4])/2 : ch.kind==='flow' ? jx : 0;
     D.root.scale.setScalar(zoom); D.root.position.x += ((-cx*zoom) - D.root.position.x)*.05;
     D.root.position.y += (((focus>=0? -.06 : A ? -.05 : ch.kind==='layers' ? .12 : 0)) - D.root.position.y)*.05;
   }
@@ -135,7 +137,7 @@ function onOri(e){ if (e.alpha==null) return; const o = (screen.orientation?.ang
   eul.set(e.beta*Math.PI/180, e.alpha*Math.PI/180, -e.gamma*Math.PI/180, 'YXZ');
   devQ = (devQ||new THREE.Quaternion()).setFromEuler(eul).multiply(q1).multiply(q0.setFromAxisAngle(zee,-o)); }
 function gyroGoal(out){ const f=new THREE.Vector3(); camera.getWorldDirection(f); const up=new THREE.Vector3(0,1,0).applyQuaternion(camera.quaternion);
-  out.copy(camera.position).addScaledVector(f,.85).addScaledVector(up,-.02); const h=new THREE.Vector3(f.x,0,f.z); if(h.lengthSq()<1e-4) h.set(0,0,-1); h.normalize(); return Math.atan2(-h.x,-h.z); }
+  out.copy(camera.position).addScaledVector(f,.75).addScaledVector(up,.01); const h=new THREE.Vector3(f.x,0,f.z); if(h.lengthSq()<1e-4) h.set(0,0,-1); h.normalize(); return Math.atan2(-h.x,-h.z); }
 function recenter(){ const ry=gyroGoal(world.position); world.rotation.set(0,ry,0); }
 async function startGyro(){
   mode='gyro'; document.body.classList.add('m-gyro');

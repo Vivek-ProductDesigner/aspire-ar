@@ -1,8 +1,8 @@
 // The living diorama: detailed models + the cargo journey from mine and ship to the dealer.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { TIERS, LAYERS } from './content.js?v=1796725796';
-import { skins } from './skins.js?v=1796725796';
+import { TIERS, LAYERS } from './content.js?v=1796726338';
+import { skins } from './skins.js?v=1796726338';
 
 export const C = { paper:0xF7F5EE, white:0xFFFFFF, ink:0x1D1B16, green:0x1A5C3A, green2:0x2F7A52, lgreen:0xDBE9DF, terra:0xBD5630, sand:0xE8DFCB, earth:0xCDBB98, grey:0xBFBBB0, dark:0x3A3833, road:0x5B5A55, glass:0xA9CFC4, water:0x7FB3A6, leaf:[0x4E8A62,0x6BA17A,0x3F7553] };
 const L = 1.0, D = 0.38;
