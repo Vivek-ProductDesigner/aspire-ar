@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildWorld, tx, C } from './world.js?v=1796726338';
+import { buildWorld, tx, C } from './world.js?v=1796726873';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { TIERS, LAYERS, AGENTS, CHAPTERS } from './content.js?v=1796726338';
-import { makeHolo } from './holo.js?v=1796726338';
+import { TIERS, LAYERS, AGENTS, CHAPTERS } from './content.js?v=1796726873';
+import { makeHolo } from './holo.js?v=1796726873';
 
 const $ = id => document.getElementById(id);
 const DUR = ch => ({intro:6, flow:16, tier:8, alert:8, layers:10, agents:7, cta:9})[ch.kind];
@@ -45,7 +45,7 @@ function renderCard(){
   } else if (ch.kind==='agents'){ h = `<div class="k">IN PRODUCTION</div><h2>${ch.title}</h2><div class="chips">${AGENTS.map(([n,s])=>`<span class="chip">${n} · ${s}</span>`).join('')}</div><p>${ch.body}</p>`;
   } else if (ch.kind==='cta'){ h = `<div class="k">START · YOUR WORKFLOW</div><h2>${ch.title}</h2><p class="dom">${ch.body}</p><div class="proof">${ch.proof.join(' · ')}</div>`;
   } else h = `<div class="k">${ch.kind==='alert'?'WHEN A TIER SLIPS':'⦃param⦄ network · ai/studio · floforward.ai'}</div><h2>${ch.title}</h2><p>${ch.body}</p>`;
-  c.innerHTML = h + (/<ul|<ol|proof|chips/.test(h) ? '<button id="more" class="more">Details</button>' : ''); const mb=$('more'); if(mb) mb.onclick=(e)=>{ e.stopPropagation(); document.body.classList.toggle('open'); mb.textContent=document.body.classList.contains('open')?'Less':'Details'; };
+  c.innerHTML = h + (/<ul|<ol|proof|chips/.test(h) ? '<button id="more" class="more">'+(document.body.classList.contains('open')?'Less':'Details')+'</button>' : ''); const mb=$('more'); if(mb) mb.onclick=(e)=>{ e.stopPropagation(); document.body.classList.toggle('open'); mb.textContent=document.body.classList.contains('open')?'Less':'Details'; };
   c.classList.remove('in'); void c.offsetWidth; c.classList.add('in');
   $('dots').innerHTML = CHAPTERS.map((_,i)=>`<i class="${i===ci?'on':''}"></i>`).join('');
 }
@@ -208,7 +208,7 @@ $('center').onclick = ()=>{ if (mode==='xr'){ placed=false; world.visible=false;
 
 const params = new URLSearchParams(location.search);
 async function chooseStart(){
-  $('start').classList.add('gone'); $('ui').classList.remove('gone'); renderCard();
+  $('start').classList.add('gone'); $('ui').classList.remove('gone'); document.body.classList.add('open'); renderCard();
   const wantDesk = params.has('3d');
   if (!wantDesk && navigator.xr && await navigator.xr.isSessionSupported('immersive-ar').catch(()=>false)){
     try { await startXR(); return; } catch(e){ console.warn('XR failed', e); }
