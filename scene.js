@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TIERS, LAYERS } from './content.js';
+import { TIERS, LAYERS } from './content.js?v=1796722818';
 
 export const C = { paper:0xFBFAF6, ink:0x1D1B16, green:0x1A5C3A, lgreen:0xDBE9DF, terra:0xBD5630, grey:0xE9E6DC, mid:0x8d887c, water:0xCFE3DA, leaf:0x5E8F6E };
 const L = 1.0, D = 0.30;
