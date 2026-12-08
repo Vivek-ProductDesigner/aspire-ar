@@ -1,27 +1,30 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildDiorama, tx, C } from './scene.js?v=1796722818';
-import { TIERS, LAYERS, AGENTS, CHAPTERS } from './content.js?v=1796722818';
-import { makeHolo } from './holo.js?v=1796722818';
+import { buildWorld, tx, C } from './world.js?v=1796723542';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { TIERS, LAYERS, AGENTS, CHAPTERS } from './content.js?v=1796723542';
+import { makeHolo } from './holo.js?v=1796723542';
 
 const $ = id => document.getElementById(id);
-const DUR = ch => ({intro:6, flow:9, tier:8, alert:8, layers:9, agents:7, cta:9})[ch.kind];
+const DUR = ch => ({intro:6, flow:16, tier:8, alert:8, layers:9, agents:7, cta:9})[ch.kind];
 const ease = t => t<0?0:t>1?1:t*t*(3-2*t);
 const win = (t,a,b) => ease((t-a)/(b-a));
 
 // ---------- three setup ----------
 const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
 renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.NoToneMapping;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 $('stage').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.01, 50);
-scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d2c2, 2.2));
-const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(.5,1.2,.7); sun.castShadow = true; sun.shadow.mapSize.set(2048,2048);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xcfc8b6, 1.1));
+{ const pm=new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(renderer), .04).texture; scene.userData.envI = .35; }
+const sun = new THREE.DirectionalLight(0xfff6e8, 2.2); sun.position.set(.5,1.2,.7); sun.castShadow = true; sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-.7,right:.7,top:.5,bottom:-.5,near:.1,far:3}); sun.shadow.bias=-.0005; sun.shadow.radius=3;
 const world = new THREE.Group(); scene.add(world);           // placed in AR
 await Promise.all(['600 34px "Bricolage Grotesque"','600 26px "Geist Mono"'].map(f=>document.fonts.load(f).catch(()=>{})));
-const D = buildDiorama(); world.add(D.root); world.add(sun); world.add(sun.target);
+const D = buildWorld(); world.add(D.root); D.root.traverse(o=>{ if(o.material && o.material.isMeshStandardMaterial) o.material.envMapIntensity = .35; }); world.add(sun); world.add(sun.target);
 const holo = makeHolo(); D.root.add(holo.sprite);
 let userScale = 1; const baseScale = { desktop:1, gyro:.45, xr:.5 };
 let mode = 'desktop';
@@ -66,33 +69,29 @@ function animate(dt){
   D.arcs.forEach((a,i)=>{ const on = ch.kind==='flow' ? win(t, i*.9, i*.9+.8) : graphOn;
     a.line.material.opacity += (on*.7 - a.line.material.opacity)*.1; a.dot.material.opacity = a.line.material.opacity*1.3;
     a.cv.getPoint(((now*.5)+i*.17)%1, a.dot.position); });
-  // hero part along the road
-  let px = null;
-  if (ch.kind==='flow'){ const u=(t/(DUR(ch)-.5))*(xs.length-1), k=Math.min(Math.floor(u),xs.length-2), f=ease(Math.min((u-k)*1.6,1)); px = xs[k]+(xs[k+1]-xs[k])*f; }
-  else if (focus>=0){ const from = xs[Math.max(focus-1,0)], to = xs[focus]; px = from+(to-from)*win(t,0,1.4); }
-  D.part.visible = px!==null; if (px!==null){ D.part.position.x = px; D.part.position.y = .003+Math.abs(Math.sin(now*9))*.006; D.part.rotation.y = now; }
+  // the cargo journey: one unit of J per tier
+  let J;
+  if (ch.kind==='intro') J = 0;
+  else if (ch.kind==='flow') J = Math.min(6.999, t/(DUR(ch)-.4)*7);
+  else if (focus>=0) J = focus + Math.min(.999, t/(DUR(ch)-.6));
+  else J = (now*.25)%7;
+  D.journey(J, now);
   // alert
   D.rings.forEach((r,i)=>{ const ph=((now*.8)+i/3)%1; r.scale.setScalar(A?1+ph*2.2:1); r.material.opacity=A?(1-ph)*.8:0; r.quaternion.copy(camera.quaternion); });
   const ag = A ? win(t,1.2,3.2) : 0; D.arc.material.opacity = A?1:0; D.arc.geometry.setDrawRange(0, Math.floor(ag*D.arc.geometry.index.count/3)*3);
   const ss = A ? win(t,3,3.6) : 0; D.stop.scale.setScalar(Math.max(ss*(1+.08*Math.sin(now*6)),.001)); D.stop.quaternion.copy(camera.quaternion);
-  // layers explode, data rises through the roots
-  const ly = ch.kind==='layers' ? win(t,.3,2) : 0;
-  D.layers.forEach((g,i)=>{ g.position.y = -.03 - i*(.013 + ly*.08) - ly*.03; g.userData.lab.visible = ly>.6; g.userData.lab.material.opacity = win(t,1.6+i*.5,2.2+i*.5); });
-  const depth = .03+3*(.013+ly*.08)+ly*.03+.012;
-  D.roots.forEach((r,i)=>{ r.scale.y=Math.max(depth,.001); r.position.y=-depth/2; r.material.opacity=ly*(.5+.4*Math.sin(now*4+i)); });
-  D.lift.forEach((d,i)=>{ const u=((now*.5)+i*.13)%1; d.position.y=-depth+u*depth; d.material.opacity=ly; });
   // camera-free zoom & pan: move the model so the focus sits centre stage
-  const zT = focus>=0 ? 1.75 : A ? 1.15 : ch.kind==='layers' ? 1.05 : 1;
+  const zT = focus>=0 ? 1.75 : A ? 1.15 : 1;
   zoom += (zT-zoom)*.04;
   const cx = focus>=0 ? xs[focus] : A ? (xs[0]+xs[4])/2 : 0;
   D.root.scale.setScalar(zoom);
   D.root.position.x += ((-cx*zoom) - D.root.position.x)*.05;
-  D.root.position.y += (((ch.kind==='layers'? .17 : 0) - (focus>=0? .1 : A ? .07 : 0)) - D.root.position.y)*.05;
+  D.root.position.y += ((0 - (focus>=0? .1 : A ? .07 : 0)) - D.root.position.y)*.05;
   if (mode==='desktop' && ch.kind==='agents') D.root.rotation.y = Math.sin(t*.6)*.25; else D.root.rotation.y *= .95;
   // live panel over the focus
   const hk = focus>=0 ? TIERS[focus].id : A ? 'alert' : null;
   holo.update(hk, t, dt);
-  if (hk){ holo.sprite.position.set(focus>=0? xs[focus] : (xs[0]+xs[4])/2, focus>=0? .19 : .22, .02); holo.sprite.scale.copy(holo.base).multiplyScalar(1/zoom*(focus>=0?1.05:1)); holo.sprite.material.opacity = win(t,.6,1.3); }
+  if (hk){ holo.sprite.position.set(focus>=0? xs[focus] : (xs[0]+xs[4])/2, focus>=0? .2 : .22, -.04); holo.sprite.scale.copy(holo.base).multiplyScalar(1/zoom*(focus>=0?1.05:1)); holo.sprite.material.opacity = win(t,.6,1.3); }
   $('bar').style.width = (100*Math.min(tc/DUR(ch),1))+'%';
 }
 

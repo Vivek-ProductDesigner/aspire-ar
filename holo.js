@@ -6,7 +6,7 @@ const cl=(v)=>Math.max(0,Math.min(1,v)), e=(t)=>{t=cl(t);return t*t*(3-2*t);};
 export function makeHolo(){
   const cv=document.createElement('canvas'); cv.width=W*2; cv.height=H*2; const x=cv.getContext('2d'); x.scale(2,2);
   const tex=new THREE.CanvasTexture(cv); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=4;
-  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,depthTest:false}));
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,depthTest:false,toneMapped:false}));
   const sc=.00036; sp.scale.set(W*sc,H*sc,1); sp.center.set(.5,0); sp.renderOrder=10;
   let lastKey='', acc=0;
   function frame(kicker, title, hot){
