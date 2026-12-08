@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildWorld, tx, C } from './world.js?v=1796723542';
+import { buildWorld, tx, C } from './world.js?v=1796724054';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { TIERS, LAYERS, AGENTS, CHAPTERS } from './content.js?v=1796723542';
-import { makeHolo } from './holo.js?v=1796723542';
+import { TIERS, LAYERS, AGENTS, CHAPTERS } from './content.js?v=1796724054';
+import { makeHolo } from './holo.js?v=1796724054';
 
 const $ = id => document.getElementById(id);
 const DUR = ch => ({intro:6, flow:16, tier:8, alert:8, layers:9, agents:7, cta:9})[ch.kind];
@@ -26,13 +26,15 @@ const world = new THREE.Group(); scene.add(world);           // placed in AR
 await Promise.all(['600 34px "Bricolage Grotesque"','600 26px "Geist Mono"'].map(f=>document.fonts.load(f).catch(()=>{})));
 const D = buildWorld(); world.add(D.root); D.root.traverse(o=>{ if(o.material && o.material.isMeshStandardMaterial) o.material.envMapIntensity = .35; }); world.add(sun); world.add(sun.target);
 const holo = makeHolo(); D.root.add(holo.sprite);
+const packets = Array.from({length:12},()=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(.006,.0075,.0012),new THREE.MeshBasicMaterial({color:0x2F9E62,transparent:true,opacity:0,depthWrite:false})); m.visible=false; D.root.add(m); return {m,t0:-9,a:new THREE.Vector3(),b:new THREE.Vector3()}; });
+let lastEmit=0, userCam=false; const camGoal=new THREE.Vector3(), tgtGoal=new THREE.Vector3();
 let userScale = 1; const baseScale = { desktop:1, gyro:.45, xr:.5 };
 let mode = 'desktop';
 addEventListener('resize', ()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });
 
 // ---------- story player ----------
 let ci = 0, tc = 0, playing = true, last = performance.now();
-function go(i){ ci = (i+CHAPTERS.length)%CHAPTERS.length; tc = 0; renderCard(); }
+function go(i){ ci = (i+CHAPTERS.length)%CHAPTERS.length; tc = 0; userCam = false; renderCard(); }
 function renderCard(){
   const ch = CHAPTERS[ci]; const c = $('card'); let h = '';
   if (ch.kind==='tier'){ const t = TIERS[ch.tier];
@@ -80,18 +82,30 @@ function animate(dt){
   D.rings.forEach((r,i)=>{ const ph=((now*.8)+i/3)%1; r.scale.setScalar(A?1+ph*2.2:1); r.material.opacity=A?(1-ph)*.8:0; r.quaternion.copy(camera.quaternion); });
   const ag = A ? win(t,1.2,3.2) : 0; D.arc.material.opacity = A?1:0; D.arc.geometry.setDrawRange(0, Math.floor(ag*D.arc.geometry.index.count/3)*3);
   const ss = A ? win(t,3,3.6) : 0; D.stop.scale.setScalar(Math.max(ss*(1+.08*Math.sin(now*6)),.001)); D.stop.quaternion.copy(camera.quaternion);
-  // camera-free zoom & pan: move the model so the focus sits centre stage
-  const zT = focus>=0 ? 1.75 : A ? 1.15 : 1;
-  zoom += (zT-zoom)*.04;
-  const cx = focus>=0 ? xs[focus] : A ? (xs[0]+xs[4])/2 : 0;
-  D.root.scale.setScalar(zoom);
-  D.root.position.x += ((-cx*zoom) - D.root.position.x)*.05;
-  D.root.position.y += ((0 - (focus>=0? .1 : A ? .07 : 0)) - D.root.position.y)*.05;
-  if (mode==='desktop' && ch.kind==='agents') D.root.rotation.y = Math.sin(t*.6)*.25; else D.root.rotation.y *= .95;
+  // ---- zoom into what is being explained ----
+  if (mode==='desktop'){
+    D.root.scale.setScalar(1); D.root.position.set(0,0,0);
+    if (!userCam){ const k=Math.min(2.6,Math.max(1,1.7/camera.aspect)); let tx_=0, ty=.03, tz=0, px, py, pz;
+      if (focus>=0){ tx_=xs[focus]; ty=.095; tz=-.04; const a=-.35+t*.05; px=tx_+Math.sin(a)*.42*k*.7; py=.21+.04*k; pz=tz+Math.cos(a)*.42*k*.7; }
+      else if (ch.kind==='flow'){ const jx = xs[Math.min(6,Math.floor(Math.min(6.99,t/(DUR(ch)-.4)*7)))]; tx_=jx; ty=.04; px=jx+.05; py=.2*k*.8; pz=.42*k*.8; }
+      else if (A){ tx_=(xs[0]+xs[4])/2; ty=.1; tz=-.04; px=tx_; py=.32*k*.8; pz=.62*k*.8; }
+      else { const a=Math.sin(now*.08)*.25; px=Math.sin(a)*.72*k; py=.34*k; pz=Math.cos(a)*.72*k; }
+      tgtGoal.set(tx_,ty,tz); camGoal.set(px,py,pz);
+      controls.target.lerp(tgtGoal,.035); camera.position.lerp(camGoal,.035); }
+  } else {
+    const zT = focus>=0 ? 2.4 : A ? 1.15 : 1; zoom += (zT-zoom)*.04;
+    const cx = focus>=0 ? xs[focus] : A ? (xs[0]+xs[4])/2 : 0;
+    D.root.scale.setScalar(zoom); D.root.position.x += ((-cx*zoom) - D.root.position.x)*.05;
+    D.root.position.y += (((focus>=0? -.14 : A ? -.07 : 0)) - D.root.position.y)*.05;
+  }
+  // ---- the physical event becomes a record: packets rise from the tier into the panel ----
+  if (focus>=0 && t>1 && now-lastEmit>.45){ lastEmit=now; const p=packets.find(p=>now-p.t0>1.4); if(p){ p.t0=now; p.a.set(xs[focus]+(Math.random()-.5)*.08,.02,-.04+(Math.random()-.5)*.05); p.b.set(xs[focus],.2,-.04); } }
+  packets.forEach(p=>{ const u=(now-p.t0)/1.3; p.m.visible=u>=0&&u<=1; if(!p.m.visible) return; const k=ease(u);
+    p.m.position.lerpVectors(p.a,p.b,k); p.m.position.y += Math.sin(u*Math.PI)*.03; p.m.material.opacity=Math.min(1,u*4)*(1-u*.6); p.m.quaternion.copy(camera.quaternion); p.m.scale.setScalar(1.2-u*.5); });
   // live panel over the focus
   const hk = focus>=0 ? TIERS[focus].id : A ? 'alert' : null;
   holo.update(hk, t, dt);
-  if (hk){ holo.sprite.position.set(focus>=0? xs[focus] : (xs[0]+xs[4])/2, focus>=0? .2 : .22, -.04); holo.sprite.scale.copy(holo.base).multiplyScalar(1/zoom*(focus>=0?1.05:1)); holo.sprite.material.opacity = win(t,.6,1.3); }
+  if (hk){ holo.sprite.position.set(focus>=0? xs[focus] : (xs[0]+xs[4])/2, focus>=0? (mode==='desktop'?.14:.2) : .22, -.04); holo.sprite.scale.copy(holo.base).multiplyScalar(mode==='desktop' ? (focus>=0?.5:1) : 1/zoom*(focus>=0?1.05:1)); holo.sprite.material.opacity = win(t,.6,1.3); }
   $('bar').style.width = (100*Math.min(tc/DUR(ch),1))+'%';
 }
 
@@ -104,9 +118,9 @@ function pickScreen(x,y){ ndc.set(x/innerWidth*2-1, -(y/innerHeight)*2+1); ray.s
 // ---------- modes ----------
 let controls = null;
 function startDesktop(){
-  mode='desktop'; document.body.classList.add('m-desktop');
+  mode='desktop'; const vo=()=>camera.setViewOffset(innerWidth,innerHeight,0,innerHeight*.13,innerWidth,innerHeight); vo(); addEventListener('resize',vo); document.body.classList.add('m-desktop');
   const k=Math.min(2.6,Math.max(1,1.7/camera.aspect)); camera.position.set(0,.34*k,.72*k); controls = new OrbitControls(camera, renderer.domElement);
-  controls.target.set(0,.02,0); controls.enableDamping = true; controls.minDistance=.35; controls.maxDistance=3; controls.update();
+  controls.target.set(0,.02,0); controls.enableDamping = true; controls.addEventListener('start', ()=>{ userCam = true; }); controls.minDistance=.12; controls.maxDistance=3; controls.update();
   renderer.domElement.addEventListener('click', e=>pickScreen(e.clientX,e.clientY));
   applyScale(); run();
 }

@@ -1,7 +1,8 @@
 // The living diorama: detailed models + the cargo journey from mine and ship to the dealer.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { TIERS } from './content.js?v=1796723542';
+import { TIERS } from './content.js?v=1796724054';
+import { skins } from './skins.js?v=1796724054';
 
 export const C = { paper:0xF7F5EE, white:0xFFFFFF, ink:0x1D1B16, green:0x1A5C3A, green2:0x2F7A52, lgreen:0xDBE9DF, terra:0xBD5630, sand:0xE8DFCB, earth:0xCDBB98, grey:0xBFBBB0, dark:0x3A3833, road:0x5B5A55, glass:0xA9CFC4, water:0x7FB3A6, leaf:[0x4E8A62,0x6BA17A,0x3F7553] };
 const L = 1.0, D = 0.38;
@@ -11,6 +12,12 @@ const YARD = .045;                       // where vehicles park inside each stat
 
 // ---------- materials & primitives ----------
 const M = {}; const mat = (c, o={}) => { const k=c+JSON.stringify(o); return M[k] || (M[k] = new THREE.MeshStandardMaterial({ color:c, roughness:.62, metalness:.02, ...o })); };
+const TM = {}; const tmat = (key, make) => TM[key] || (TM[key] = make());
+const hexs = c => '#'+c.toString(16).padStart(6,'0');
+const ctM = c => tmat('ct'+c, ()=>new THREE.MeshStandardMaterial({ map:skins.container(hexs(c)), roughness:.55, metalness:.15 }));
+const faM = (r,c) => tmat('fa'+r+c, ()=>new THREE.MeshStandardMaterial({ map:skins.facade(r,c), roughness:.7 }));
+const solarM = () => tmat('solar', ()=>new THREE.MeshStandardMaterial({ map:skins.solar(), roughness:.25, metalness:.4 }));
+const earthM = () => tmat('earth', ()=>new THREE.MeshStandardMaterial({ map:skins.earth(), roughness:.95 }));
 const glassM = new THREE.MeshStandardMaterial({ color:C.glass, roughness:.08, metalness:.3, transparent:true, opacity:.45 });
 const lightM = c => new THREE.MeshBasicMaterial({ color:c });
 function sh(m){ m.castShadow = true; m.receiveShadow = true; return m; }
@@ -34,7 +41,7 @@ export function car(c=C.terra){ const g=G(rb(.026,.007,.012,c,.003), P(rb(.014,.
 function cab(c){ const g=G(P(rb(.011,.013,.013,c,.002),0,.003,0)); const ws=new THREE.Mesh(new THREE.PlaneGeometry(.011,.005),glassM); ws.rotation.y=Math.PI/2; ws.position.set(.0056,.0125,0); g.add(ws); return g; }
 export function truck(kind='container', c=C.green, load=C.terra){ const g=new THREE.Group();
   g.add(P(cab(c),.019,0,0)); g.add(P(rb(.05,.003,.012,C.dark,.001),-.004,.003,0));
-  let cargo=null; if(kind==='container'){ cargo=rb(.036,.013,.013,load,.0015); P(cargo,-.008,.006,0); }
+  let cargo=null; if(kind==='container'){ cargo=rb(.036,.013,.013,0,.0015,ctM(load)); P(cargo,-.008,.006,0); }
   else if(kind==='box'){ cargo=rb(.036,.015,.013,load,.002); P(cargo,-.008,.006,0); }
   else if(kind==='tipper'){ cargo=rb(.03,.011,.014,load,.002); P(cargo,-.006,.006,0); }
   if(cargo) g.add(cargo); wheels(g,[.019,-.012,-.02],.0032,.0066); g.userData.cargo=cargo; return g; }
@@ -47,14 +54,14 @@ function ship(){ const g=new THREE.Group(); const s=new THREE.Shape(); const l=.
   const deck=new THREE.Mesh(hg.clone(),mat(C.white)); deck.scale.set(.97,.12,.92); deck.position.y=.014; g.add(deck);
   g.add(P(rb(.022,.026,.03,C.white,.002),-.06,.015,0)); g.add(P(rb(.024,.003,.034,C.white,.001),-.06,.04,0)); g.add(P(cyl(.003,.012,C.terra,10),-.066,.043,0));
   const cols=[C.terra,C.green2,C.white,C.lgreen,C.sand,C.terra]; const boxes=[];
-  for(let i=0;i<5;i++) for(let j=0;j<2;j++) for(let k=0;k<2;k++){ const m=rb(.018,.008,.0145,cols[(i+j*2+k)%6],.001); m.position.set(-.03+i*.02,.016+k*.008,(j-.5)*.016); g.add(m); boxes.push(m); }
+  for(let i=0;i<5;i++) for(let j=0;j<2;j++) for(let k=0;k<2;k++){ const m=rb(.018,.008,.0145,0,.001,ctM(cols[(i+j*2+k)%6])); m.position.set(-.03+i*.02,.016+k*.008,(j-.5)*.016); g.add(m); boxes.push(m); }
   return { g, boxes }; }
 function tug(){ return G(rb(.03,.008,.013,C.terra,.003), P(rb(.012,.01,.01,C.white,.002),-.004,.008,0)); }
 
 // ---------- stations ----------
 const builders = {
   mine(){ const g=new THREE.Group();
-    [ [.075,.012],[.06,.012],[.045,.012],[.03,.01] ].forEach(([r,h],i)=>{ const m=cyl(r,h,i%2?C.earth:C.sand,10,r*.9); m.position.y=i*.012; m.scale.z=.8; g.add(m); }); g.position.x=0;
+    [ [.075,.012],[.06,.012],[.045,.012],[.03,.01] ].forEach(([r,h],i)=>{ const m=cyl(r,h,i%2?C.earth:C.sand,10,r*.9); m.material=earthM(); m.position.y=i*.012; m.scale.z=.8; g.add(m); }); g.position.x=0;
     const exc=new THREE.Group(); exc.add(rb(.022,.006,.016,C.dark,.002)); const body=new THREE.Group(); body.position.y=.006; exc.add(body);
     body.add(rb(.018,.008,.013,C.terra,.002)); body.add(P(rb(.008,.008,.008,C.terra,.0015),.004,.008,.002));
     const boom=new THREE.Group(); boom.position.set(.007,.007,0); body.add(boom); const b1=rb(.026,.003,.003,C.terra,.001); b1.position.x=.013; boom.add(b1);
@@ -65,17 +72,17 @@ const builders = {
     [[-.06,-.05,1.2],[.065,.04,1],[-.07,.03,.9],[.03,-.07,1.1]].forEach(([x,z,s],i)=>g.add(P(tree(s,i),x,0,z)));
     return { g, tick(n){ body.rotation.y=Math.sin(n*.6)*.9; boom.rotation.z=.2+Math.sin(n*1.2)*.25; stick.rotation.z=-.3+Math.sin(n*1.2+1)*.35; beacon.material.color.setHex(Math.sin(n*5)>0?C.terra:0xF4D3C4); dish.rotation.z=n*.8; } }; },
   port(){ const g=new THREE.Group();
-    g.add(P(rb(.13,.006,.05,C.grey,.002),.0,0,.02));                              // quay
+    g.add(P(rb(.13,.006,.05,0,.002,tmat('quay',()=>new THREE.MeshStandardMaterial({map:skins.concrete(),roughness:.85}))),.0,0,.02));                              // quay
     const crane=new THREE.Group(); const leg=(x,z)=>P(rb(.004,.07,.004,C.green,.001),x,.006,z);
     crane.add(leg(-.015,.04),leg(.015,.04),leg(-.015,.0),leg(.015,.0)); crane.add(P(rb(.034,.006,.046,C.green,.0015),0,.07,.02));
     const boom=P(rb(.006,.005,.12,C.green,.0015),0,.076,-.03); crane.add(boom);
     const trolley=rb(.01,.005,.008,C.dark,.001); crane.add(trolley); const cable=new THREE.Mesh(new THREE.BoxGeometry(.0008,1,.0008),mat(C.dark)); crane.add(cable);
     const spreader=rb(.019,.002,.006,C.dark,.0005); crane.add(spreader); P(crane,-.03,0,-.01); g.add(crane);
-    const cols=[C.terra,C.green2,C.white,C.lgreen,C.sand]; for(let i=0;i<4;i++) for(let j=0;j<2;j++) for(let k=0;k<(i%2?2:3);k++) g.add(P(rb(.018,.0075,.0085,cols[(i+j+k)%5],.0008),.022+j*.02,.006+k*.0075,.008+i*.0095));
+    const cols=[C.terra,C.green2,C.white,C.lgreen,C.sand]; for(let i=0;i<4;i++) for(let j=0;j<2;j++) for(let k=0;k<(i%2?2:3);k++) g.add(P(rb(.018,.0075,.0085,0,.0008,ctM(cols[(i+j+k)%5])),.022+j*.02,.006+k*.0075,.008+i*.0095));
     g.add(P(rb(.016,.012,.012,C.white,.002),.05,.006,.035));
     return { g, crane, trolley, cable, spreader, tick(){} }; },
   sup(){ const g=new THREE.Group(); const chim=[];
-    [[-.03,-.01,.052,.03],[.032,.0,.044,.026]].forEach(([x,z,w,h])=>{ const f=G(rb(w,h,.045,C.white,.002), P(sawRoof(w,.045,4,.009),0,h,0)); windows(f,w,h*.7,.0226,2,4); P(f,x,0,z); g.add(f);
+    [[-.03,-.01,.052,.03],[.032,.0,.044,.026]].forEach(([x,z,w,h])=>{ const f=G(rb(w,h,.045,0,.002,faM(2,4)), P(sawRoof(w,.045,4,.009),0,h,0)); P(f,x,0,z); g.add(f);
       const c=cyl(.003,.03,C.white,10); P(c,x+w/2-.006,h,z-.015); g.add(c); g.add(P(cyl(.0034,.003,C.terra,10),x+w/2-.006,h+.027,z-.015)); chim.push(new THREE.Vector3(x+w/2-.006,h+.032,z-.015)); });
     const fl=G(rb(.008,.006,.006,C.terra,.0015), P(rb(.002,.012,.006,C.dark,.0005),.005,0,0), P(rb(.008,.004,.007,C.sand,.001),.009,.002,0)); g.add(fl);
     [[.06,.05],[-.065,.045],[.0,-.05]].forEach(([x,z],i)=>g.add(P(tree(1,i),x,0,z)));
@@ -85,16 +92,16 @@ const builders = {
   t1(){ const g=new THREE.Group(); const w=.1,h=.05,d=.06;
     g.add(P(rb(w,.006,d,C.white,.002),0,0,0)); const frame=new THREE.Group(); [[-w/2,-d/2],[w/2,-d/2],[-w/2,d/2],[w/2,d/2]].forEach(([x,z])=>frame.add(P(rb(.004,h,.004,C.white,.001),x*.96,.006,z*.93))); g.add(frame);
     const front=new THREE.Mesh(new THREE.PlaneGeometry(w*.95,h),glassM); front.position.set(0,.006+h/2,d/2*.95); g.add(front);
-    const back=P(rb(w,h,.004,C.white,.001),0,.006,-d/2*.93); g.add(back);
+    const back=P(rb(w,h,.004,0,.001,faM(3,6)),0,.006,-d/2*.93); g.add(back);
     g.add(P(rb(w*1.02,.005,d*1.02,C.green,.0015),0,.006+h,0));
-    for(let i=0;i<4;i++){ const p=rb(.018,.0015,.012,0x2D4A6B,.0005); p.rotation.x=-.3; P(p,-.035+i*.023,.06+.0035,-.008); g.add(p); }
+    for(let i=0;i<4;i++){ const p=rb(.018,.0015,.012,0,.0005,solarM()); p.rotation.x=-.3; P(p,-.035+i*.023,.06+.0035,-.008); g.add(p); }
     const boards=[]; for(let r=0;r<2;r++){ g.add(P(rb(.085,.003,.006,C.dark,.001),0,.012+r*.02,.006)); for(let k=0;k<5;k++){ const b=rb(.008,.0015,.005,0x2F8F5A,.0005); b.position.set(0,.015+r*.02,.006); g.add(b); boards.push({b,k,r}); } }
     const leds=[]; for(let r=0;r<2;r++) for(let k=0;k<4;k++){ const l=new THREE.Mesh(new THREE.SphereGeometry(.0012,8,6),lightM(0x3DBE7A)); l.position.set(-.036+k*.024,.02+r*.02,.0);
       g.add(l); leds.push(l); }
     [[.065,.04],[-.065,.035]].forEach(([x,z],i)=>g.add(P(tree(1.1,i),x,0,z)));
     return { g, tick(n){ boards.forEach(({b,k,r})=>{ b.position.x=-.04+(((n*.12*(r?1.3:1))+k/5)%1)*.08; }); leds.forEach((l,i)=>l.visible=((n*4+i)%3)>1); } }; },
   plant(){ const g=new THREE.Group(); const w=.17,h=.05,d=.085;
-    const hall=G(rb(w,h,d,C.white,.002), P(sawRoof(w,d,7,.012),0,h,0)); windows(hall,w,h*.6,d/2,1,8,.035); P(hall,0,0,-.03); g.add(hall);
+    const hall=G(rb(w,h,d,0,.002,faM(2,10)), P(sawRoof(w,d,7,.012),0,h,0)); P(hall,0,0,-.03); g.add(hall);
     const cut=new THREE.Mesh(new THREE.PlaneGeometry(w*.8,.026),glassM); cut.position.set(0,.017,d/2-.03+.0006); g.add(cut);
     g.add(P(rb(w*.9,.002,.012,C.dark,.0008),0,.001,.03));                          // line outside
     const robots=[]; [-.05,.0,.05].forEach((x,i)=>{ const r=new THREE.Group(); r.add(cyl(.004,.004,C.terra,12)); const j1=new THREE.Group(); j1.position.y=.004; r.add(j1);
@@ -107,12 +114,12 @@ const builders = {
     [[-.095,.045],[.1,.045]].forEach(([x,z],i)=>g.add(P(tree(1,i+1),x,0,z)));
     return { g, tower:tw, beacon, tick(n){ robots.forEach(({j1,a1,j2,tip,o})=>{ const t=n*1.6+o*1.7; j1.rotation.y=Math.sin(t)*.9; a1.rotation.z=-.2+Math.sin(t*1.3)*.3; j2.rotation.z=-.4+Math.sin(t*1.7)*.4; tip.visible=Math.sin(t*9)>.3; });
       cars.forEach((c,k)=>{ c.position.x=-.08+(((n*.03)+k/4)%1)*.16; }); beacon.scale.setScalar(1+.35*Math.sin(n*5)); } }; },
-  log(){ const g=new THREE.Group(); const w=.12,h=.04,d=.07; const wh=G(rb(w,h,d,C.white,.002)); P(wh,0,0,-.025); g.add(wh);
+  log(){ const g=new THREE.Group(); const w=.12,h=.04,d=.07; const wh=G(rb(w,h,d,0,.002,faM(1,6))); P(wh,0,0,-.025); g.add(wh);
     const roof=new THREE.Mesh(new THREE.CylinderGeometry(d/2,d/2,w,24,1,false,0,Math.PI),mat(C.white)); roof.rotation.set(0,0,Math.PI/2); roof.rotation.order='ZXY'; roof.rotation.x=-Math.PI/2; roof.scale.set(1,1,.35); sh(roof); roof.position.set(0,h,-.025); g.add(roof);
     g.add(P(rb(w*.98,.003,.006,C.green,.001),0,h-.006,.011));
     const doors=[]; for(let k=0;k<4;k++){ const dd=rb(.018,.022,.002,C.grey,.0006); dd.position.set(-.042+k*.028,.002,.0105); g.add(dd); doors.push(dd); }
     g.add(P(rb(w,.003,.02,C.grey,.001),0,0,.02));
-    for(let k=0;k<5;k++){ const p=rb(.016,.0012,.022,0x2D4A6B,.0004); p.rotation.x=-.25; P(p,-.045+k*.022,h+.016,-.03); g.add(p); }
+    for(let k=0;k<5;k++){ const p=rb(.016,.0012,.022,0,.0004,solarM()); p.rotation.x=-.25; P(p,-.045+k*.022,h+.016,-.03); g.add(p); }
     [[-.075,-.03],[.075,.03]].forEach(([x,z],i)=>g.add(P(tree(1.1,i),x,0,z)));
     return { g, doors, tick(n){ doors.forEach((dd,k)=>dd.scale.y=.4+.6*(.5+.5*Math.sin(n*.8+k))); } }; },
   deal(){ const g=new THREE.Group(); const w=.09,h=.035,d=.05;
@@ -152,15 +159,15 @@ export function buildWorld(){
   // plinth
   const base=rb(L+.08,.02,D,C.white,.008); base.position.y=-.02; root.add(base);
   const band=rb(L+.084,.012,D+.004,C.green,.005); band.position.y=-.034; root.add(band);
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(L+.06,D-.02),mat(0xEEF1E8,{roughness:.95})); ground.rotation.x=-Math.PI/2; ground.position.y=.0004; ground.receiveShadow=true; root.add(ground);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(L+.06,D-.02),new THREE.MeshStandardMaterial({map:skins.grass(),roughness:.95})); ground.rotation.x=-Math.PI/2; ground.position.y=.0004; ground.receiveShadow=true; root.add(ground);
   // sea bay behind the port
   const bx0=-L/2-.03, bx1=xs[1]+.09, bz0=-D/2+.006, bz1=-.108;
-  const water=new THREE.Mesh(new THREE.PlaneGeometry(bx1-bx0, bz1-bz0, 24, 12), new THREE.MeshStandardMaterial({color:C.water,roughness:.15,metalness:.1,transparent:true,opacity:.92}));
+  const water=new THREE.Mesh(new THREE.PlaneGeometry(bx1-bx0, bz1-bz0, 24, 12), new THREE.MeshStandardMaterial({color:C.water,roughness:.12,metalness:.15,transparent:true,opacity:.93,normalMap:skins.waterN(),normalScale:new THREE.Vector2(.6,.6)}));
   water.rotation.x=-Math.PI/2; water.position.set((bx0+bx1)/2,.0012,(bz0+bz1)/2); water.receiveShadow=true; root.add(water);
   const bay=new THREE.Mesh(new THREE.PlaneGeometry(.11,.06),water.material); bay.rotation.x=-Math.PI/2; bay.position.set(xs[1]-.025,.0012,-.08); root.add(bay);
   const wpos=water.geometry.attributes.position, wbase=wpos.array.slice();
   // road with markings, kerbs, lamps
-  root.add(P(new THREE.Mesh(new THREE.BoxGeometry(L+.06,.0016,.034),mat(C.road,{roughness:.9})),0,.0008,ROADZ)); root.children.at(-1).receiveShadow=true;
+  root.add(P(new THREE.Mesh(new THREE.BoxGeometry(L+.06,.0016,.034),new THREE.MeshStandardMaterial({map:skins.asphalt(),roughness:.9})),0,.0008,ROADZ)); root.children.at(-1).receiveShadow=true;
   for(let x=-L/2;x<L/2;x+=.026) root.add(P(new THREE.Mesh(new THREE.BoxGeometry(.012,.0005,.0014),lightM(0xF3F0E6)),x,.0019,ROADZ));
   for(const z of [ROADZ-.018,ROADZ+.018]) root.add(P(new THREE.Mesh(new THREE.BoxGeometry(L+.06,.0026,.002),mat(C.white)),0,.0013,z));
   for(let x=-L/2+.04;x<L/2;x+=.08){ root.add(P(lamp(),x,0,ROADZ+.022,Math.PI)); }
@@ -177,7 +184,7 @@ export function buildWorld(){
   const hauler=truck('tipper',C.terra,C.earth); root.add(hauler);
   const sh1=ship(); sh1.g.scale.setScalar(.9); root.add(sh1.g); const tugB=tug(); root.add(tugB);
   const portTruck=truck('none',C.green); root.add(portTruck);
-  const box=rb(.018,.0075,.0085,C.terra,.0008); root.add(box);                 // THE container we follow
+  const box=rb(.018,.0075,.0085,0,.0008,ctM(C.terra)); root.add(box);                 // THE container we follow
   const partsTruck=truck('box',C.green,C.white); root.add(partsTruck);
   const elecTruck=truck('box',C.green,C.lgreen); root.add(elecTruck);
   const cc=carrier(); root.add(cc);
@@ -229,9 +236,20 @@ export function buildWorld(){
   const stop=new THREE.Group(); const oct=new THREE.Mesh(new THREE.CircleGeometry(.032,8),new THREE.MeshBasicMaterial({color:C.terra,side:THREE.DoubleSide})); oct.rotation.z=Math.PI/8;
   const bar=new THREE.Mesh(new THREE.PlaneGeometry(.036,.009),new THREE.MeshBasicMaterial({color:0xffffff})); bar.position.z=.001; stop.add(oct,bar); stop.position.set(xs[4],.25,0); stop.scale.setScalar(.001); root.add(stop);
 
+  // people in hard hats, working the yards
+  function person(vest){ const g=new THREE.Group(); const body=new THREE.Mesh(new THREE.CapsuleGeometry(.0017,.0035,3,8),mat(vest)); body.position.y=.0045; const head=new THREE.Mesh(new THREE.SphereGeometry(.0014,10,8),mat(0xC9956B)); head.position.y=.0088;
+    const hat=new THREE.Mesh(new THREE.SphereGeometry(.0016,10,6,0,Math.PI*2,0,Math.PI/2),mat(0xF2C230)); hat.position.y=.0092; [body,head,hat].forEach(m=>{m.castShadow=true;}); g.add(body,head,hat); return g; }
+  const workers=[]; xs.forEach((x,i)=>{ for(let k=0;k<2;k++){ const g=person(k?C.terra:C.green2); const z=-.005+k*.012; g.position.z=z; root.add(g); workers.push({g,x0:x-.04+k*.01,x1:x+.03-k*.01,s:.5+k*.25+i*.05,o:i*1.7+k}); } });
+  // drifting clouds with soft shadows
+  const clouds=[0,1,2].map(i=>{ const c=new THREE.Group(); for(let k=0;k<4;k++){ const p=new THREE.Mesh(new THREE.IcosahedronGeometry(.018+k%2*.008,1),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.92,flatShading:true})); p.position.set(k*.016-.024,(k%2)*.006,(k%3-1)*.006); p.castShadow=true; c.add(p); }
+    c.position.set(0,.34+i*.03,-.1+i*.08); c.userData.x0=i*.45; root.add(c); return c; });
+
   function tick(now){
     stations.forEach(s=>s.b.tick(now));
     for(let i=0;i<wpos.count;i++){ const x=wbase[i*3], y=wbase[i*3+1]; wpos.setZ(i, Math.sin(x*90+now*1.5)*.0007+Math.cos(y*70+now*1.1)*.0006); } wpos.needsUpdate=true;
+    water.material.normalMap.offset.set(now*.01, now*.006);
+    workers.forEach(k=>{ const u=(Math.sin(now*k.s+k.o)+1)/2; k.g.position.x=k.x0+(k.x1-k.x0)*u; k.g.rotation.y=Math.cos(now*k.s+k.o)>0?-Math.PI/2:Math.PI/2; k.g.position.y=Math.abs(Math.sin(now*9+k.o))*.0008; });
+    clouds.forEach(c=>{ c.position.x = ((c.userData.x0 + now*.006 + L) % (L+.4)) - L/2 - .2; });
     traffic.forEach(({v,o})=>{ const u=((now*.03)+o)%1; v.position.x=L/2-u*L; });
   }
   return { root, stations, xs, journey, tick, arcs, rings, arc, stop };
