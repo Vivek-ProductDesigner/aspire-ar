@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildWorld, tx, C } from './world.js?v=1796724054';
+import { buildWorld, tx, C } from './world.js?v=1796725796';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { TIERS, LAYERS, AGENTS, CHAPTERS } from './content.js?v=1796724054';
-import { makeHolo } from './holo.js?v=1796724054';
+import { TIERS, LAYERS, AGENTS, CHAPTERS } from './content.js?v=1796725796';
+import { makeHolo } from './holo.js?v=1796725796';
 
 const $ = id => document.getElementById(id);
-const DUR = ch => ({intro:6, flow:16, tier:8, alert:8, layers:9, agents:7, cta:9})[ch.kind];
+const DUR = ch => ({intro:6, flow:16, tier:8, alert:8, layers:10, agents:7, cta:9})[ch.kind];
 const ease = t => t<0?0:t>1?1:t*t*(3-2*t);
 const win = (t,a,b) => ease((t-a)/(b-a));
 
 // ---------- three setup ----------
 const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
-renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, /Android|iPhone|iPad/i.test(navigator.userAgent) ? 1.5 : 2)); renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.NoToneMapping;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 $('stage').appendChild(renderer.domElement);
@@ -34,7 +34,8 @@ addEventListener('resize', ()=>{ camera.aspect=innerWidth/innerHeight; camera.up
 
 // ---------- story player ----------
 let ci = 0, tc = 0, playing = true, last = performance.now();
-function go(i){ ci = (i+CHAPTERS.length)%CHAPTERS.length; tc = 0; userCam = false; renderCard(); }
+let recT = 0;
+function go(i){ ci = (i+CHAPTERS.length)%CHAPTERS.length; tc = 0; userCam = false; recT = 1.2; renderCard(); }
 function renderCard(){
   const ch = CHAPTERS[ci]; const c = $('card'); let h = '';
   if (ch.kind==='tier'){ const t = TIERS[ch.tier];
@@ -44,7 +45,8 @@ function renderCard(){
   } else if (ch.kind==='agents'){ h = `<div class="k">IN PRODUCTION</div><h2>${ch.title}</h2><div class="chips">${AGENTS.map(([n,s])=>`<span class="chip">${n} · ${s}</span>`).join('')}</div><p>${ch.body}</p>`;
   } else if (ch.kind==='cta'){ h = `<div class="k">START · YOUR WORKFLOW</div><h2>${ch.title}</h2><p class="dom">${ch.body}</p><div class="proof">${ch.proof.join(' · ')}</div>`;
   } else h = `<div class="k">${ch.kind==='alert'?'WHEN A TIER SLIPS':'⦃param⦄ network · ai/studio · floforward.ai'}</div><h2>${ch.title}</h2><p>${ch.body}</p>`;
-  c.innerHTML = h; c.classList.remove('in'); void c.offsetWidth; c.classList.add('in');
+  c.innerHTML = h + (/<ul|<ol|proof|chips/.test(h) ? '<button id="more" class="more">Details</button>' : ''); const mb=$('more'); if(mb) mb.onclick=(e)=>{ e.stopPropagation(); document.body.classList.toggle('open'); mb.textContent=document.body.classList.contains('open')?'Less':'Details'; };
+  c.classList.remove('in'); void c.offsetWidth; c.classList.add('in');
   $('dots').innerHTML = CHAPTERS.map((_,i)=>`<i class="${i===ci?'on':''}"></i>`).join('');
 }
 
@@ -63,7 +65,7 @@ function animate(dt){
     s.g.position.y = ch.kind==='intro' ? (1-built)*.08 : 0;
     s.ring.material.opacity = isF ? .55+.35*Math.sin(now*5) : (ch.kind==='cta' ? .25 : 0);
     s.ring.material.color.set((A&&i===4)||(s.t.hot&&isF) ? C.terra : C.green);
-    const showLab = ch.kind==='intro' ? built>.95 : (ch.kind==='flow'||ch.kind==='cta'||ch.kind==='agents');
+    const showLab = mode==='desktop' ? (ch.kind==='intro' ? built>.95 : (ch.kind==='flow'||ch.kind==='cta'||ch.kind==='agents')) : (ch.kind==='cta' || (ch.kind==='intro' && built>.95));
     s.lab.material.opacity += ((showLab?1:0) - s.lab.material.opacity)*.15; s.lab.visible = s.lab.material.opacity>.02;
   });
   // data graph arcs between tiers
@@ -82,6 +84,7 @@ function animate(dt){
   D.rings.forEach((r,i)=>{ const ph=((now*.8)+i/3)%1; r.scale.setScalar(A?1+ph*2.2:1); r.material.opacity=A?(1-ph)*.8:0; r.quaternion.copy(camera.quaternion); });
   const ag = A ? win(t,1.2,3.2) : 0; D.arc.material.opacity = A?1:0; D.arc.geometry.setDrawRange(0, Math.floor(ag*D.arc.geometry.index.count/3)*3);
   const ss = A ? win(t,3,3.6) : 0; D.stop.scale.setScalar(Math.max(ss*(1+.08*Math.sin(now*6)),.001)); D.stop.quaternion.copy(camera.quaternion);
+  const ly = ch.kind==='layers' ? win(t,.3,2) : 0; D.showLayers(ly, now, t);
   // ---- zoom into what is being explained ----
   if (mode==='desktop'){
     D.root.scale.setScalar(1); D.root.position.set(0,0,0);
@@ -89,14 +92,15 @@ function animate(dt){
       if (focus>=0){ tx_=xs[focus]; ty=.095; tz=-.04; const a=-.35+t*.05; px=tx_+Math.sin(a)*.42*k*.7; py=.21+.04*k; pz=tz+Math.cos(a)*.42*k*.7; }
       else if (ch.kind==='flow'){ const jx = xs[Math.min(6,Math.floor(Math.min(6.99,t/(DUR(ch)-.4)*7)))]; tx_=jx; ty=.04; px=jx+.05; py=.2*k*.8; pz=.42*k*.8; }
       else if (A){ tx_=(xs[0]+xs[4])/2; ty=.1; tz=-.04; px=tx_; py=.32*k*.8; pz=.62*k*.8; }
+      else if (ch.kind==='layers'){ tx_=-.12; ty=-.1; px=-.02; py=.08*k; pz=.74*k; }
       else { const a=Math.sin(now*.08)*.25; px=Math.sin(a)*.72*k; py=.34*k; pz=Math.cos(a)*.72*k; }
       tgtGoal.set(tx_,ty,tz); camGoal.set(px,py,pz);
       controls.target.lerp(tgtGoal,.035); camera.position.lerp(camGoal,.035); }
   } else {
-    const zT = focus>=0 ? 2.4 : A ? 1.15 : 1; zoom += (zT-zoom)*.04;
+    const zT = focus>=0 ? 2.2 : A ? 1.15 : ch.kind==='layers' ? .85 : 1; zoom += (zT-zoom)*.04;
     const cx = focus>=0 ? xs[focus] : A ? (xs[0]+xs[4])/2 : 0;
     D.root.scale.setScalar(zoom); D.root.position.x += ((-cx*zoom) - D.root.position.x)*.05;
-    D.root.position.y += (((focus>=0? -.14 : A ? -.07 : 0)) - D.root.position.y)*.05;
+    D.root.position.y += (((focus>=0? -.06 : A ? -.05 : ch.kind==='layers' ? .12 : 0)) - D.root.position.y)*.05;
   }
   // ---- the physical event becomes a record: packets rise from the tier into the panel ----
   if (focus>=0 && t>1 && now-lastEmit>.45){ lastEmit=now; const p=packets.find(p=>now-p.t0>1.4); if(p){ p.t0=now; p.a.set(xs[focus]+(Math.random()-.5)*.08,.02,-.04+(Math.random()-.5)*.05); p.b.set(xs[focus],.2,-.04); } }
@@ -130,13 +134,13 @@ let devQ = null; const q1 = new THREE.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5
 function onOri(e){ if (e.alpha==null) return; const o = (screen.orientation?.angle||window.orientation||0)*Math.PI/180;
   eul.set(e.beta*Math.PI/180, e.alpha*Math.PI/180, -e.gamma*Math.PI/180, 'YXZ');
   devQ = (devQ||new THREE.Quaternion()).setFromEuler(eul).multiply(q1).multiply(q0.setFromAxisAngle(zee,-o)); }
-function recenter(){ camera.getWorldDirection(tmpV); tmpV.y=0; if (tmpV.lengthSq()<1e-4) tmpV.set(0,0,-1); tmpV.normalize();
-  const d = mode==='xr'?0:.85; world.position.copy(camera.position).addScaledVector(tmpV,d); world.position.y = camera.position.y - .32;
-  world.rotation.set(0, Math.atan2(-tmpV.x,-tmpV.z), 0); }
+function gyroGoal(out){ const f=new THREE.Vector3(); camera.getWorldDirection(f); const up=new THREE.Vector3(0,1,0).applyQuaternion(camera.quaternion);
+  out.copy(camera.position).addScaledVector(f,.85).addScaledVector(up,-.02); const h=new THREE.Vector3(f.x,0,f.z); if(h.lengthSq()<1e-4) h.set(0,0,-1); h.normalize(); return Math.atan2(-h.x,-h.z); }
+function recenter(){ const ry=gyroGoal(world.position); world.rotation.set(0,ry,0); }
 async function startGyro(){
   mode='gyro'; document.body.classList.add('m-gyro');
   try { const s = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080} }, audio:false });
-    $('cam').srcObject = s; await $('cam').play(); } catch(e){ toast('Camera blocked: allow camera access and reload'); }
+    $('cam').srcObject = s; await $('cam').play(); fitCam(); addEventListener('resize', fitCam); $('cam').addEventListener('loadedmetadata', fitCam); } catch(e){ toast('Camera blocked: allow camera access and reload'); }
   addEventListener('deviceorientation', onOri);
   camera.position.set(0,0,0);
   setTimeout(()=>{ recenter(); }, 500);
@@ -154,6 +158,8 @@ async function startGyro(){
   applyScale(); run();
 }
 
+function fitCam(){ const v=$('cam'), vw=v.videoWidth||1080, vh=v.videoHeight||1920, s=Math.max(innerWidth/vw, innerHeight/vh);
+  Object.assign(v.style,{width:vw*s+'px',height:vh*s+'px',left:(innerWidth-vw*s)/2+'px',top:(innerHeight-vh*s)/2+'px',right:'auto',bottom:'auto',objectFit:'fill'}); }
 // WebXR: true surface tracking (Android Chrome)
 let hitSrc = null, placed = false; const reticle = new THREE.Mesh(new THREE.RingGeometry(.06,.075,40).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({color:C.green}));
 reticle.matrixAutoUpdate = false; reticle.visible = false; scene.add(reticle);
@@ -181,6 +187,7 @@ function run(xr){
   renderer.setAnimationLoop((ts, frame)=>{
     const now = performance.now(), dt = Math.min((now-last)/1000,.1); last = now;
     if (mode==='gyro' && devQ) camera.quaternion.slerp(devQ, .5);
+    if (mode==='gyro' && recT>0){ recT-=dt; const goal=new THREE.Vector3(); const ry=gyroGoal(goal); world.position.lerp(goal,.08); let dr=ry-world.rotation.y; dr=Math.atan2(Math.sin(dr),Math.cos(dr)); world.rotation.y += dr*.08; }
     if (frame && hitSrc && !placed){ const ref = renderer.xr.getReferenceSpace(); const hits = frame.getHitTestResults(hitSrc);
       if (hits.length){ reticle.visible = true; reticle.matrix.fromArray(hits[0].getPose(ref).transform.matrix); } else reticle.visible = false; }
     if (!xr || placed) animate(dt); else if (!placed) tc = 0;

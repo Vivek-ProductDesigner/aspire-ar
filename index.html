@@ -11,7 +11,7 @@
 :root{--paper:#FBFAF6;--ink:#1D1B16;--green:#1A5C3A;--lg:#DBE9DF;--terra:#BD5630;--mid:#6f6a5f}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#EEF0EA;font-family:Geist,system-ui,sans-serif;color:var(--ink)}
-#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+#cam{position:fixed;top:0;left:0;width:100vw;height:100vh;object-fit:cover;display:none}
 .m-gyro #cam{display:block}
 .m-gyro,.m-xr{background:#000}
 #stage{position:fixed;inset:0}
@@ -57,6 +57,16 @@ html,body{height:100%;overflow:hidden;background:#EEF0EA;font-family:Geist,syste
 #dots{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;max-width:60%}
 #dots i{width:6px;height:6px;border-radius:50%;background:#cfcabd}
 #dots i.on{background:var(--green);width:16px;border-radius:4px}
+.more{display:none;font:600 12px Geist;color:var(--green);background:var(--lg);border:0;border-radius:999px;padding:6px 12px;margin:2px 0 6px;cursor:pointer}
+/* phones in AR: compact card so the model stays visible */
+.m-gyro #card .more,.m-xr #card .more{display:inline-block}
+.m-gyro:not(.open) #card ul,.m-gyro:not(.open) #card ol,.m-gyro:not(.open) #card .proof,.m-gyro:not(.open) #card .chips,.m-gyro:not(.open) #card p,
+.m-xr:not(.open) #card ul,.m-xr:not(.open) #card ol,.m-xr:not(.open) #card .proof,.m-xr:not(.open) #card .chips,.m-xr:not(.open) #card p{display:none}
+.m-gyro #card,.m-xr #card{min-height:0;padding:12px 16px 2px}
+.m-gyro #card h2,.m-xr #card h2{font-size:19px;margin-bottom:6px}
+.m-gyro #panel,.m-xr #panel{background:rgba(251,250,246,.9)}
+.m-gyro #nav,.m-xr #nav{padding:2px 10px 10px}
+.m-gyro .brand,.m-xr .brand{font-size:10px;padding:6px 10px}
 </style></head>
 <body>
 <video id="cam" playsinline muted autoplay></video>
@@ -83,5 +93,5 @@ html,body{height:100%;overflow:hidden;background:#EEF0EA;font-family:Geist,syste
     <div id="nav"><button id="prev">◀</button><div id="dots"></div><button id="play">❚❚</button><button id="next">▶</button></div>
   </div>
 </div>
-<script type="module" src="./app.js?v=1796724054"></script>
+<script type="module" src="./app.js?v=1796725796"></script>
 </body></html>

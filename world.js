@@ -1,8 +1,8 @@
 // The living diorama: detailed models + the cargo journey from mine and ship to the dealer.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { TIERS } from './content.js?v=1796724054';
-import { skins } from './skins.js?v=1796724054';
+import { TIERS, LAYERS } from './content.js?v=1796725796';
+import { skins } from './skins.js?v=1796725796';
 
 export const C = { paper:0xF7F5EE, white:0xFFFFFF, ink:0x1D1B16, green:0x1A5C3A, green2:0x2F7A52, lgreen:0xDBE9DF, terra:0xBD5630, sand:0xE8DFCB, earth:0xCDBB98, grey:0xBFBBB0, dark:0x3A3833, road:0x5B5A55, glass:0xA9CFC4, water:0x7FB3A6, leaf:[0x4E8A62,0x6BA17A,0x3F7553] };
 const L = 1.0, D = 0.38;
@@ -244,6 +244,26 @@ export function buildWorld(){
   const clouds=[0,1,2].map(i=>{ const c=new THREE.Group(); for(let k=0;k<4;k++){ const p=new THREE.Mesh(new THREE.IcosahedronGeometry(.018+k%2*.008,1),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.92,flatShading:true})); p.position.set(k*.016-.024,(k%2)*.006,(k%3-1)*.006); p.castShadow=true; c.add(p); }
     c.position.set(0,.34+i*.03,-.1+i*.08); c.userData.x0=i*.45; root.add(c); return c; });
 
+  // ---- the four layers under the world (shown in the layers step) ----
+  const LCOL=[0xF3F1E9,C.lgreen,0xF3F1E9,C.lgreen];
+  const layers = LAYERS.map(([n,s],i)=>{ const g=new THREE.Group();
+    const slab=rb(L+.04,.012,D-.02,0,.004,new THREE.MeshStandardMaterial({color:LCOL[i],roughness:.6,transparent:true,opacity:.96})); g.add(slab);
+    const edge=new THREE.Mesh(new THREE.BoxGeometry(L+.044,.0015,.0015),lightM(C.green)); edge.position.set(0,.0125,(D-.02)/2); g.add(edge);
+    const bits=[]; for(let k=0;k<16;k++){ let m;
+      if(i===0) m=rb(.03,.004,.02,C.white,.0012); else if(i===1) m=rb(.012,.006,.012,C.white,.002);
+      else if(i===2) m=new THREE.Mesh(new THREE.SphereGeometry(.004,10,8),mat(C.green)); else m=rb(.024,.004,.012,C.white,.0012);
+      m.position.set(-L/2+.05+k*(L-.1)/15,.012,(k%2?-.06:.05)); g.add(m); bits.push(m); }
+    if(i===2){ for(let k=0;k<15;k++){ const a=bits[k].position, b=bits[k+1].position; const ln=new THREE.Mesh(new THREE.CylinderGeometry(.0006,.0006,a.distanceTo(b),4),lightM(0x8DB89F)); ln.position.copy(a).add(b).multiplyScalar(.5); ln.lookAt(b); ln.rotateX(Math.PI/2); g.add(ln);} }
+    const lab=label([String(i+1).padStart(2,'0')+' · LAYER', n, s],{w:660}); lab.center.set(0,.5); lab.position.set(-L/2+.03,.006,(D-.02)/2+.01); g.add(lab);
+    g.userData={lab,bits}; g.visible=false; root.add(g); return g; });
+  const roots=xs.map(x=>{ const m=new THREE.Mesh(new THREE.CylinderGeometry(.0012,.0012,1,6),new THREE.MeshBasicMaterial({color:C.green,transparent:true,opacity:0})); m.position.set(x,0,.16); root.add(m); return m; });
+  const lifts=xs.flatMap(x=>[0,1].map(k=>{ const d=new THREE.Mesh(new THREE.SphereGeometry(.003,8,6),new THREE.MeshBasicMaterial({color:C.green,transparent:true,opacity:0})); d.position.set(x,0,.16); d.userData.o=k*.5; root.add(d); return d; }));
+  function showLayers(ly, now, t){ const gap=.012+ly*.05;
+    layers.forEach((g,i)=>{ g.visible=ly>.01; g.position.y=-.05-i*gap-ly*.02; g.userData.lab.material.opacity=e((t-1.4-i*.5)/.6); g.userData.lab.visible=ly>.5;
+      g.userData.bits.forEach((m,k)=>{ const ph=now*1.6+k*.7+i; if(i===0) m.position.y=.012+Math.max(0,Math.sin(ph))*.005; else if(i===1) m.material=Math.sin(ph*1.3)>.55?mat(C.green):mat(C.white); else if(i===2) m.scale.setScalar(1+.45*Math.sin(ph)); else m.position.x=-L/2+.05+(((now*.04)+k/16)%1)*(L-.1); }); });
+    const depth=.05+3*gap+ly*.02+.012; roots.forEach((r,i)=>{ r.scale.y=Math.max(depth,.001); r.position.y=-depth/2; r.material.opacity=ly*(.55+.35*Math.sin(now*4+i)); });
+    lifts.forEach(d=>{ const u=((now*.45)+d.userData.o+d.position.x)%1; d.position.y=-depth+u*(depth+.02); d.material.opacity=ly*(1-u*.5); }); }
+
   function tick(now){
     stations.forEach(s=>s.b.tick(now));
     for(let i=0;i<wpos.count;i++){ const x=wbase[i*3], y=wbase[i*3+1]; wpos.setZ(i, Math.sin(x*90+now*1.5)*.0007+Math.cos(y*70+now*1.1)*.0006); } wpos.needsUpdate=true;
@@ -252,5 +272,5 @@ export function buildWorld(){
     clouds.forEach(c=>{ c.position.x = ((c.userData.x0 + now*.006 + L) % (L+.4)) - L/2 - .2; });
     traffic.forEach(({v,o})=>{ const u=((now*.03)+o)%1; v.position.x=L/2-u*L; });
   }
-  return { root, stations, xs, journey, tick, arcs, rings, arc, stop };
+  return { root, stations, xs, journey, tick, arcs, rings, arc, stop, showLayers };
 }
