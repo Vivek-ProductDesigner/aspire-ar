@@ -19,7 +19,7 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(.6,1.2,.
 const world = new THREE.Group(); scene.add(world);           // placed in AR
 await Promise.all(['600 34px "Bricolage Grotesque"','600 26px "Geist Mono"'].map(f=>document.fonts.load(f).catch(()=>{})));
 const D = buildDiorama(); world.add(D.root);
-let userScale = 1; const baseScale = { desktop:1, gyro:.7, xr:.5 };
+let userScale = 1; const baseScale = { desktop:1, gyro:.45, xr:.5 };
 let mode = 'desktop';
 addEventListener('resize', ()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });
 
@@ -89,8 +89,8 @@ function pickScreen(x,y){ ndc.set(x/innerWidth*2-1, -(y/innerHeight)*2+1); ray.s
 let controls = null;
 function startDesktop(){
   mode='desktop'; document.body.classList.add('m-desktop');
-  camera.position.set(0,.34,.72); controls = new OrbitControls(camera, renderer.domElement);
-  controls.target.set(0,.02,0); controls.enableDamping = true; controls.minDistance=.35; controls.maxDistance=2.2; controls.update();
+  const k=Math.max(1,1.7/camera.aspect); camera.position.set(0,.34*k,.72*k); controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(0,.02,0); controls.enableDamping = true; controls.minDistance=.35; controls.maxDistance=3; controls.update();
   renderer.domElement.addEventListener('click', e=>pickScreen(e.clientX,e.clientY));
   applyScale(); run();
 }
