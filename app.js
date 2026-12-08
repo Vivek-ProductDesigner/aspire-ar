@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildDiorama, tx, C } from './scene.js';
-import { TIERS, LAYERS, AGENTS, CHAPTERS } from './content.js';
+import { buildDiorama, tx, C } from './scene.js?v=1796722290';
+import { TIERS, LAYERS, AGENTS, CHAPTERS } from './content.js?v=1796722290';
 
 const $ = id => document.getElementById(id);
 const DUR = ch => ({intro:6, flow:9, tier:7, alert:7, layers:9, agents:7, cta:9})[ch.kind];
