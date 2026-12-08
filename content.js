@@ -33,7 +33,6 @@ export const CHAPTERS = [
   { kind:'flow',  title:'Every tier of the car, one graph.', body:'One record, from your partners to your plant floor.' },
   ...TIERS.map((t,i) => ({ kind:'tier', tier:i })),
   { kind:'alert', title:'Hear the mine before the line.', body:'Know which line stops, and why.' },
-  { kind:'layers', title:'Under every use case: four layers we built.' },
   { kind:'agents', title:'Four agents', body:'floforward.ai compiles your requirements into running apps. ai/studio agents do the work inside them, on your cloud, under your keys.' },
   { kind:'cta', title:'Bring one workflow.', body:'paramai.studio · floforward.ai',
     proof:['Maruti Suzuki Innovation Programme · cohort 3 winner','Nasscom Emerge 50','ISO 27001 certified','3 patents filed'] },
