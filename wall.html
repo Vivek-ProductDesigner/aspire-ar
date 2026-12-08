@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>See every tier · AR</title>
+<script type="importmap">{"imports":{"three":"./three.module.js","three/addons/":"./addons/"}}</script>
+<style>
+  html,body{margin:0;height:100%;background:#0f1a14;font-family:Geist,"Helvetica Neue",Arial,sans-serif;color:#fbfaf6;overflow:hidden}
+  #c{position:fixed;inset:0}
+  .bar{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));background:rgba(26,92,58,.92);border-radius:16px;padding:12px 16px;font-size:15px;line-height:1.35;z-index:5;display:none}
+  .bar b{display:block;font-size:11px;letter-spacing:.12em;opacity:.7;font-weight:600;margin-bottom:2px}
+  #start{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;background:#fbfaf6;color:#1d1b16}
+  #start h1{font-size:34px;line-height:1.05;margin:0 0 8px;letter-spacing:-.02em}
+  #start h1 span{color:#1a5c3a}
+  #start p{color:#57534a;font-size:16px;margin:6px 0 22px;max-width:340px}
+  .btn{background:#1a5c3a;color:#fff;border:0;border-radius:999px;padding:14px 26px;font-size:17px;font-weight:600;margin:6px}
+  .ghost{background:none;color:#1a5c3a;border:2px solid #1a5c3a}
+  #hint{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(15,26,20,.75);padding:8px 14px;border-radius:999px;font-size:14px;z-index:5;display:none;white-space:nowrap}
+  #replay{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:6;display:none;padding:8px 14px;font-size:14px}
+  .mindar-ui-overlay{display:none!important}
+</style></head>
+<body>
+<div id="start">
+  <img src="logo.svg" alt="param network" style="width:230px;margin-bottom:18px">
+  <h1>See every tier.<br><span>Act before the line stops.</span></h1>
+  <p>Point your camera at the back wall of the stall and watch the value chain come alive.</p>
+  <button class="btn" id="go">Start camera</button>
+  <button class="btn ghost" id="pv">No camera? Watch it here</button>
+</div>
+<div id="hint">Point at the back wall</div>
+<button class="btn" id="replay">Replay</button>
+<div class="bar" id="bar"><b>⦃param⦄ network · ai/studio · floforward.ai</b><span id="cap"></span></div>
+<div id="c"></div>
+<script type="module">
+import * as THREE from 'three';
+import { MindARThree } from './mindar-image-three.prod.js';
+import { buildOverlay, STEPS, LOOP } from './overlay.js';
+const $=id=>document.getElementById(id);
+$('pv').onclick=()=>location.href='preview.html';
+$('go').onclick=async()=>{
+  $('start').style.display='none'; $('hint').style.display='block';
+  const mind = new MindARThree({container:$('c'), imageTargetSrc:'./target.mind', uiLoading:'no', uiScanning:'no', uiError:'yes', filterMinCF:0.0001, filterBeta:0.001});
+  const {renderer, scene, camera} = mind;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const anchor = mind.addAnchor(0);
+  const update = buildOverlay(anchor.group);
+  let t0 = null, found = false;
+  anchor.onTargetFound=()=>{ found=true; if(t0===null) t0=performance.now(); $('hint').style.display='none'; $('bar').style.display='block'; $('replay').style.display='block'; };
+  anchor.onTargetLost=()=>{ found=false; $('hint').style.display='block'; };
+  $('replay').onclick=()=>{ t0=performance.now(); };
+  try { await mind.start(); } catch(e){ alert('Camera could not start. Please allow camera access, or use "Watch it here".'); location.reload(); }
+  renderer.setAnimationLoop(()=>{
+    const t = t0===null ? 0 : (performance.now()-t0)/1000;
+    update(t);
+    const tt = t % LOOP; let s = STEPS[0][1]; for (const [a,txt] of STEPS) if (tt>=a) s = txt; $('cap').textContent = s;
+    renderer.render(scene, camera);
+  });
+};
+</script>
+</body></html>
