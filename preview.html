@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>See every tier · 3D explainer</title>
+<script type="importmap">{"imports":{"three":"./three.module.js","three/addons/":"./addons/"}}</script>
+<style>
+  html,body{margin:0;height:100%;background:#eef2ee;font-family:Geist,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
+  #c{position:fixed;inset:0}
+  .bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(720px,calc(100% - 24px));background:#1a5c3a;color:#fbfaf6;border-radius:16px;padding:12px 18px;font-size:16px;line-height:1.35;box-sizing:border-box}
+  .bar b{display:block;font-size:11px;letter-spacing:.12em;opacity:.7;font-weight:600;margin-bottom:2px}
+  .top{position:fixed;top:12px;right:12px;display:flex;gap:8px}
+  .btn{background:#fff;color:#1a5c3a;border:2px solid #1a5c3a;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer}
+  .dots{display:flex;gap:6px;margin-top:8px}
+  .dots i{width:28px;height:4px;border-radius:2px;background:#c9d8cd}.dots i.on{background:#1a5c3a}
+</style></head>
+<body>
+<div id="c"></div>
+<div class="top"><button class="btn" id="replay">Replay</button><a class="btn" href="index.html" style="text-decoration:none">Open AR</a></div>
+<div class="bar"><b>⦃param⦄ network · ai/studio · floforward.ai</b><span id="cap"></span><div class="dots" id="dots"></div></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { buildOverlay, STEPS, LOOP, H } from './overlay.js';
+const el = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+el.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef2ee);
+const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 20);
+const wall = new THREE.Group(); scene.add(wall);
+const tex = new THREE.TextureLoader().load('target.jpg'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+wall.add(new THREE.Mesh(new THREE.PlaneGeometry(1,H), new THREE.MeshBasicMaterial({map:tex})));
+const update = buildOverlay(wall);
+const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.target.set(0,0,0.02);
+controls.minDistance = 0.4; controls.maxDistance = 3; controls.minAzimuthAngle=-1; controls.maxAzimuthAngle=1; controls.minPolarAngle=0.6; controls.maxPolarAngle=2.2;
+function fit(){ const w=innerWidth,h=innerHeight; renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix();
+  const d = (H/2)/Math.tan(THREE.MathUtils.degToRad(17.5)) * (w/h<1.18 ? 1.18/(w/h) : 1) * 1.05; camera.position.set(0.22*d/1.6, -0.12*d/1.6, d); }
+fit(); addEventListener('resize',fit);
+const dots = document.getElementById('dots'); STEPS.forEach(()=>dots.appendChild(document.createElement('i')));
+let t0 = performance.now(); document.getElementById('replay').onclick=()=>t0=performance.now();
+renderer.setAnimationLoop(()=>{
+  const t=(performance.now()-t0)/1000; update(t); controls.update();
+  const tt=t%LOOP; let k=0; STEPS.forEach(([a],i)=>{ if(tt>=a) k=i; });
+  document.getElementById('cap').textContent = STEPS[k][1];
+  [...dots.children].forEach((d,i)=>d.classList.toggle('on',i===k));
+  renderer.render(scene,camera);
+});
+</script>
+</body></html>
